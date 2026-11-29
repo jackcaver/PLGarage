@@ -1830,6 +1830,9 @@ namespace GameServer.Implementation.Common
                 ViewPlayerComplaints = permissions.ViewPlayerComplaints,
                 ViewPlayerCreationComplaints = permissions.ViewPlayerCreationComplaints,
                 ManageHotlap = permissions.ManageHotlap,
+                ManageRankedPool = permissions.ManageRankedPool,
+                ManageXPModifier = permissions.ManageXPModifier,
+                ManageServerConfig = permissions.ManageServerConfig,
                 ManageAnnouncements = permissions.ManageAnnouncements,
                 ManageSystemEvents = permissions.ManageSystemEvents,
                 ManageWhitelist = permissions.ManageWhitelist,
@@ -1843,7 +1846,8 @@ namespace GameServer.Implementation.Common
                 RemoveProfileAvatars = permissions.RemoveProfileAvatars,
                 ResetCreationStats = permissions.ResetCreationStats,
                 ResetUserStats = permissions.ResetUserStats,
-                RemoveUsers = permissions.RemoveUsers
+                RemoveUsers = permissions.RemoveUsers,
+                RemoveScores = permissions.RemoveScores
             });
 
             database.SaveChanges();
@@ -1865,6 +1869,9 @@ namespace GameServer.Implementation.Common
                 ManageAnnouncements = true,
                 ManageSystemEvents = true,
                 ManageHotlap = true,
+                ManageRankedPool = true,
+                ManageXPModifier = true,
+                ManageServerConfig = true,
                 ManageTeamPicks = true,
                 ViewGriefReports = true,
                 ViewPlayerComplaints = true,
@@ -1962,6 +1969,9 @@ namespace GameServer.Implementation.Common
             moderator.ViewPlayerCreationComplaints = permissions.ViewPlayerCreationComplaints;
             moderator.ManageAnnouncements = permissions.ManageAnnouncements;
             moderator.ManageHotlap = permissions.ManageHotlap;
+            moderator.ManageRankedPool = permissions.ManageRankedPool;
+            moderator.ManageXPModifier = permissions.ManageXPModifier;
+            moderator.ManageServerConfig = permissions.ManageServerConfig;
             moderator.ManageSystemEvents = permissions.ManageSystemEvents;
             moderator.ManageWhitelist = permissions.ManageWhitelist;
             moderator.ManageTeamPicks = permissions.ManageTeamPicks;

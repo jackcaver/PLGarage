@@ -197,7 +197,7 @@ namespace GameServer.Implementation.Common
             }
 
             if (picked != null)
-                hotlap.TrackId = picked.Value;
+                hotlap.ChangeTrack(picked.Value);
 
             WriteHotlapData(hotlap);
             ServerCommunication.NotifyHotSeatPlaylistReset();
@@ -230,21 +230,54 @@ namespace GameServer.Implementation.Common
             return result;
         }
 
+        private static readonly object topTracksLock = new();
+        private static DateTime topTracksDay;
+        private static string topTracksCache;
+
         private static string GetTopTracksData(Database database)
         {
+            DateTime today = TimeUtils.DayStart;
+            DateTime yesterday = TimeUtils.YesterdayStart;
+
+            lock (topTracksLock)
+            {
+                if (topTracksCache != null && topTracksDay == today)
+                    return topTracksCache;
+            }
+
+            var hotLapTracks = new HashSet<int>();
+            HotLapData hotlap = ReadHotlapData();
+            if (hotlap != null)
+            {
+                hotLapTracks.Add(hotlap.TrackId);
+
+                foreach (var past in hotlap.History ?? new List<HotLapHistoryEntry>())
+                    if (past.EndedAt >= yesterday.AddMinutes(5)) // needed so that a hot lap doesn't get disqualified for 2 days, since without the delay the get top tracks runs first
+                        hotLapTracks.Add(past.TrackId);
+            }
+
+            // not sure what original server was based on, but raced yesterday with tiebreakers for downloads seems best otherwise original creations of a remix would be included, and original server didn't seem to do this either
+            var racesYesterday = database.PlayerCreationRacesStarted
+                .Where(race => race.StartedAt >= yesterday && race.StartedAt < today)
+                .GroupBy(race => race.PlayerCreationId)
+                .Select(group => new { Id = group.Key, Races = group.Count() })
+                .ToDictionary(entry => entry.Id, entry => entry.Races);
+            var racedIds = racesYesterday.Keys.Where(id => !hotLapTracks.Contains(id)).ToList();
+
             var creations = database.PlayerCreations
                 .AsNoTracking()
                 .Where(match => match.Type == PlayerCreationType.TRACK
                     && match.IsMNR
                     && match.Platform == Platform.PS3
                     && match.ModerationStatus != ModerationStatus.BANNED
-                    && match.ModerationStatus != ModerationStatus.ILLEGAL)
-                .OrderByDescending(match => match.PointsYesterday)
+                    && match.ModerationStatus != ModerationStatus.ILLEGAL
+                    && racedIds.Contains(match.PlayerCreationId))
+                .ToList()
+                .OrderByDescending(match => racesYesterday[match.PlayerCreationId])
+                .ThenByDescending(match => match.Downloads)
                 .ThenBy(match => match.PlayerCreationId)
                 .Take(5)
                 .ToList();
-
-            var result = "";
 
             var xmlResult = new XElement("events");
             foreach (var creation in creations)
@@ -267,7 +300,13 @@ namespace GameServer.Implementation.Common
                 ));
             }
 
-            result = xmlResult.ToString();
+            string result = xmlResult.ToString();
+
+            lock (topTracksLock)
+            {
+                topTracksDay = today;
+                topTracksCache = result;
+            }
 
             return result;
         }

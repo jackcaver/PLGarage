@@ -1283,7 +1283,7 @@ namespace GameServer.Implementation.Common
                 return error;
             
             var hotlap = ContentUpdates.ReadHotlapData() ?? new HotLapData { TrackId = -1, Queue = [] };
-            hotlap.TrackId = creationID;
+            hotlap.ChangeTrack(creationID);
             ContentUpdates.WriteHotlapData(hotlap);
             
 

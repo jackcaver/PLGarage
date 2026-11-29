@@ -17,6 +17,9 @@
         public bool RemoveProfileAvatars { get; set; }
         public bool ManageAnnouncements { get; set; }
         public bool ManageHotlap { get; set; }
+        public bool ManageRankedPool { get; set; }
+        public bool ManageXPModifier { get; set; } // will be redundant for jack's hot-swappable config plans
+        public bool ManageServerConfig { get; set; }
         public bool RemoveScores { get; set; }
         public bool ManageSystemEvents { get; set; }
         public bool ManageWhitelist { get; set; }

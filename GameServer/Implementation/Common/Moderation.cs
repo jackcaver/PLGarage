@@ -1429,6 +1429,8 @@ namespace GameServer.Implementation.Common
                 return "error_not_a_track";
             if (!creation.IsMNR || creation.Platform != Platform.PS3)
                 return "error_wrong_game_or_platform";
+            if (!creation.AutoReset)
+                return "error_track_no_autoreset";
             if (creation.ModerationStatus == ModerationStatus.BANNED || creation.ModerationStatus == ModerationStatus.ILLEGAL)
                 return "error_track_banned";
 

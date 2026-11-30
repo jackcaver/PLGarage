@@ -144,6 +144,8 @@ namespace GameServer.Implementation.Player
             }
         }
 
+        private const int MinWinStreak = 3; // tweakable
+
         public static void CheckWinStreak(Database database, int playerId)
         {
             var player = database.Users
@@ -151,13 +153,23 @@ namespace GameServer.Implementation.Player
                 .Where(user => user.UserId == playerId && user.PlayedMNR && !user.IsBanned)
                 .Select(user => new { user.WinStreak })
                 .FirstOrDefault();
-            if (player == null || player.WinStreak < 2) return;
+            if (player == null || player.WinStreak < MinWinStreak) return;
 
             int othersBest = database.Users
-                .Where(user => user.UserId != playerId && !user.IsBanned)
+                .Where(user => user.UserId != playerId && user.PlayedMNR && !user.IsBanned)
                 .Max(user => (int?) user.WinStreak) ?? 0;
+            if (player.WinStreak <= othersBest) return;
 
-            if (player.WinStreak == othersBest + 1)
+            DateTime? streakStart = database.OnlineRacesFinished
+                .Where(race => race.PlayerId == playerId && !race.IsWinner)
+                .Max(race => (DateTime?) race.FinishedAt);
+
+            bool alreadySent = database.PlayerAchievements.Any(alert =>
+                alert.PlayerId == playerId
+                && alert.TypeId == AchievementTypes.HottestWinStreak
+                && (streakStart == null || alert.CreatedAt > streakStart));
+
+            if (!alreadySent)
                 Alerts.Add(database, playerId, AchievementTypes.HottestWinStreak);
         }
 

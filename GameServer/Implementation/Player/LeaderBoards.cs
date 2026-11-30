@@ -449,7 +449,9 @@ namespace GameServer.Implementation.Player
             var finalUsersQuery = usersQuery.Select(user => game_type == GameType.OVERALL_RACE ? new LeaderboardPlayer
             {
                 created_at = user.CreatedAt.ToString("yyyy-MM-ddThh:mm:sszzz"),
-                experience_points = user.ExperiencePoints(platform),
+                experience_points = type == LeaderboardType.LAST_WEEK ? user.ExperiencePointsLastWeek(platform) :
+                                    type == LeaderboardType.WEEKLY ? user.ExperiencePointsThisWeek(platform) :
+                                    user.ExperiencePoints(platform),
                 id = user.UserId,
                 longest_drift = user.LongestDrift,
                 longest_hang_time = user.LongestHangTime,
@@ -727,7 +729,9 @@ namespace GameServer.Implementation.Player
                 .Select(user => game_type == GameType.OVERALL_RACE ? new LeaderboardPlayer
                 {
                     created_at = user.CreatedAt.ToString("yyyy-MM-ddThh:mm:sszzz"),
-                    experience_points = user.ExperiencePoints(platform),
+                    experience_points = type == LeaderboardType.LAST_WEEK ? user.ExperiencePointsLastWeek(platform) :
+                                        type == LeaderboardType.WEEKLY ? user.ExperiencePointsThisWeek(platform) :
+                                        user.ExperiencePoints(platform),
                     id = user.UserId,
                     longest_drift = user.LongestDrift,
                     longest_hang_time = user.LongestHangTime,

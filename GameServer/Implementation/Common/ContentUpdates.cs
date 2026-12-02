@@ -370,7 +370,7 @@ namespace GameServer.Implementation.Common
         private static string GetRankedPoolData(Database database)
         {
             RankedPoolData pool = ReadRankedPoolData() ?? new RankedPoolData();
-            List<int> ids = pool.GetActive(TimeUtils.Now);
+            List<int> ids = pool.GetActive(DateTime.UtcNow);
 
             var playerTracks = database.PlayerCreations
                 .AsNoTracking()

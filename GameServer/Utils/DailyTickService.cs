@@ -43,7 +43,6 @@ namespace GameServer.Utils
                 }
 
                 ContentUpdates.GetNewHotLap(database);
-                ServerCommunication.NotifyRankedPoolReset();
             }
             catch (Exception e)
             {

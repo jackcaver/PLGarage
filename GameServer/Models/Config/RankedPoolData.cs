@@ -1,23 +1,50 @@
 using System;
 using System.Collections.Generic;
+using Serilog;
 
 namespace GameServer.Models.Config
 {
     public class RankedPoolData
     {
-        public const int FirstPlayerCreationId = 10000; 
+        public const int FirstPlayerCreationId = 10000;   // ids below this are built-in tracks
 
         public List<int> Weekday { get; set; } = [];
 
-        // for auto enabling and disabling on weekends for fun events
+        // stuff so i can automate fun ranked weekends
         public List<int> Weekend { get; set; } = [];
+
+        // changing here so that i dont alter records and times in the database for a day
+        public string TimeZone { get; set; } = "America/Chicago";
 
         public List<int> GetList(bool weekend) => weekend ? (Weekend ??= []) : (Weekday ??= []);
 
-        public static bool IsWeekend(DateTime time) => time.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
 
-        public bool IsWeekendActive(DateTime time) => IsWeekend(time) && GetList(true).Count > 0;
+        public bool IsWeekend(DateTime utcNow)
+        {
+            DateTime local = TimeZoneInfo.ConvertTimeFromUtc(utcNow, GetTimeZone());
+            return local.DayOfWeek switch
+            {
+                DayOfWeek.Friday => local.Hour >= 18, // change hours here if needed
+                DayOfWeek.Saturday or DayOfWeek.Sunday => true,
+                _ => false
+            };
+        }
 
-        public List<int> GetActive(DateTime time) => GetList(IsWeekendActive(time));
+        public bool IsWeekendActive(DateTime utcNow) => IsWeekend(utcNow) && GetList(true).Count > 0;
+
+        public List<int> GetActive(DateTime utcNow) => GetList(IsWeekendActive(utcNow));
+
+        private TimeZoneInfo GetTimeZone()
+        {
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById(string.IsNullOrWhiteSpace(TimeZone) ? "UTC" : TimeZone);
+            }
+            catch (Exception)
+            {
+                Log.Error($"Unknown ranked pool time zone '{TimeZone}', using UTC");
+                return TimeZoneInfo.Utc;
+            }
+        }
     }
 }

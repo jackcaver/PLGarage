@@ -1478,7 +1478,7 @@ namespace GameServer.Implementation.Common
             {
                 Total = list.Count,
                 Page = entries,
-                WeekendActive = pool.IsWeekendActive(TimeUtils.Now)
+                WeekendActive = pool.IsWeekendActive(DateTime.UtcNow)
             });
         }
 

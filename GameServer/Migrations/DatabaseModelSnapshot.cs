@@ -379,6 +379,12 @@ namespace GameServer.Migrations
                     b.Property<bool>("ManageModerators")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("ManageRankedPool")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("ManageServerConfig")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<bool>("ManageSystemEvents")
                         .HasColumnType("tinyint(1)");
 
@@ -389,6 +395,9 @@ namespace GameServer.Migrations
                         .HasColumnType("tinyint(1)");
 
                     b.Property<bool>("ManageWhitelist")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("ManageXPModifier")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<string>("Password")

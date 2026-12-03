@@ -100,6 +100,18 @@ namespace GameServer
             if (env.IsDevelopment())
                 app.UseDeveloperExceptionPage();
 
+	    const int ModerationPort = 10051;
+	    app.Use(async (context, next) =>
+	    {
+		if (context.Request.Path.StartsWithSegments("/api/moderation")
+        	    && context.Connection.LocalPort != ModerationPort)
+    	    	{
+        	    context.Response.StatusCode = StatusCodes.Status404NotFound;
+        	    return;
+    	    	}
+    	    	await next();
+	    });
+
             if (env.IsDevelopment() || ServerConfig.Instance.EnableRequestLogging)
             {
                 app.UseSerilogRequestLogging(options =>

@@ -19,7 +19,6 @@ namespace GameServer.Controllers.Player_Creation
     {
         [HttpGet]
         [Authorize]
-        [AllowAnonymous]
         [Route("player_creations/{id}.xml")]
         public IActionResult Get(int id, bool is_counted)
         {
@@ -38,7 +37,6 @@ namespace GameServer.Controllers.Player_Creation
 
         [HttpPost]
         [Authorize]
-        [AllowAnonymous]
         [Route("player_creations/{id}/download.xml")]
         public IActionResult Download(int id, bool is_counted)
         {

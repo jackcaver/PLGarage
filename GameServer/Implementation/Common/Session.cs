@@ -102,6 +102,21 @@ namespace GameServer.Implementation.Common
                 };
                 return errorResp.Serialize();
             }
+
+	    if (LooksLikePcPort(console_id, IsRPCN))
+	    {
+    		Log.Warning("{User} logged in from the PC port (console_id {ConsoleId})", NPTicket.Username, console_id);
+
+    	        if (ServerConfig.Instance.BlockPcPort)
+    	    	{
+        	    var errorResp = new Response<EmptyResponse>
+            	    {
+            	        status = new ResponseStatus { id = -130, message = "The player doesn't exist" },
+            	   	response = new EmptyResponse { }
+        	    };
+            	return errorResp.Serialize();
+    	    	}
+	    }
             
             User user;
 
@@ -253,6 +268,18 @@ namespace GameServer.Implementation.Common
             };
             return resp.Serialize();
         }
+
+	static bool LooksLikePcPort(string consoleId, bool IsRpcn)
+	{
+    	    if (!IsRpcn || string.IsNullOrEmpty(consoleId))
+                return false;
+
+    	    var parts = consoleId.Split(':');
+    	        return parts.Length == 6
+                && int.TryParse(parts[0], out int a) && a == 0x00
+                && int.TryParse(parts[1], out int b) && b == 0x1F
+                && int.TryParse(parts[2], out int c) && c == 0xA7;
+	}
 
         public static string SetPresence(Database database, string presenceString, SessionInfo sessionInfo)
         {

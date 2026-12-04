@@ -144,8 +144,6 @@ namespace GameServer.Implementation.Player
             }
         }
 
-        private const int MinWinStreak = 3; // tweakable
-
         public static void CheckWinStreak(Database database, int playerId)
         {
             var player = database.Users
@@ -153,7 +151,7 @@ namespace GameServer.Implementation.Player
                 .Where(user => user.UserId == playerId && user.PlayedMNR && !user.IsBanned)
                 .Select(user => new { user.WinStreak })
                 .FirstOrDefault();
-            if (player == null || player.WinStreak < MinWinStreak) return;
+            if (player == null || player.WinStreak < Math.Max(1, ServerConfig.Instance.MinWinStreak)) return;
 
             int othersBest = database.Users
                 .Where(user => user.UserId != playerId && user.PlayedMNR && !user.IsBanned)
@@ -175,7 +173,6 @@ namespace GameServer.Implementation.Player
 
         private const int HotLapScoreGroup = 700;
 
-        private const int HotLapXpMultiplier = 2; // adjust based on player count or later down the line in a config
 
         public static void AwardHotLap(Database database, int trackId)
         {
@@ -210,7 +207,7 @@ namespace GameServer.Implementation.Player
                 {
                     PlayerId = result.PlayerId,
                     Platform = result.Platform,
-                    Amount = reward.Xp * HotLapXpMultiplier,
+                    Amount = reward.Xp * Math.Max(0, ServerConfig.Instance.HotLapXpMultiplier),
                     CreatedAt = TimeUtils.Now
                 });
                 database.SaveChanges();

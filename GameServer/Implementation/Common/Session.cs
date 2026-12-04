@@ -103,7 +103,7 @@ namespace GameServer.Implementation.Common
                 return errorResp.Serialize();
             }
 
-	    if (SpoofedID(console_id, IsRPCN))
+	    if (IsSpoofedID(console_id, IsRPCN))
 	    {
     		Log.Warning("{User} logged in with a spoofed ID (console_id {ConsoleId})", NPTicket.Username, console_id);
 
@@ -269,7 +269,7 @@ namespace GameServer.Implementation.Common
             return resp.Serialize();
         }
 
-	static bool SpoofedID(string consoleId, bool IsRpcn)
+	static bool IsSpoofedID(string consoleId, bool IsRpcn)
 	{
     	    if (!IsRpcn || string.IsNullOrEmpty(consoleId))
                 return false;

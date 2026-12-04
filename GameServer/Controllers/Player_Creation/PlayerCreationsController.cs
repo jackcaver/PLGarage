@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Serilog;
 using GameServer.Implementation.Common;
 using GameServer.Implementation.Player_Creation;
 using GameServer.Models;
@@ -19,7 +20,6 @@ namespace GameServer.Controllers.Player_Creation
     {
         [HttpGet]
         [Authorize]
-        [AllowAnonymous]
         [Route("player_creations/{id}.xml")]
         public IActionResult Get(int id, bool is_counted)
         {
@@ -38,7 +38,6 @@ namespace GameServer.Controllers.Player_Creation
 
         [HttpPost]
         [Authorize]
-        [AllowAnonymous]
         [Route("player_creations/{id}/download.xml")]
         public IActionResult Download(int id, bool is_counted)
         {
@@ -204,9 +203,9 @@ namespace GameServer.Controllers.Player_Creation
             "data.bin", "data.jpg", "preview_image.png", "preview_image_128x128.png", "preview_image_64x64.png"
         ];
 
-        [HttpGet]
-        [Route("player_creations/{id}/{file}")]
-        public IActionResult GetData(int id, string file)
+        //[HttpGet]
+        //[Route("player_creations/{id}/{file}")]
+        private IActionResult ServeFile(int id, string file)
         {
             if (!AcceptedTypes.Contains(file)) return NotFound();
             var data = storage.LoadPlayerCreation(id, file);
@@ -239,6 +238,31 @@ namespace GameServer.Controllers.Player_Creation
 
             return File(data, contentType);
         }
+
+	[HttpGet]
+	[Route("player_creations/{id}/{file}")]
+	public IActionResult GetData(int id, string file)
+	{
+    	    if (file == "data.bin" && ServerConfig.Instance.RequireContentToken && ContentTokenUtils.Enabled)
+    	    {
+        	Log.Warning("Blocked untokened data.bin {Ip} creation {Id}", HttpContext.Connection.RemoteIpAddress, id);
+        	return StatusCode(StatusCodes.Status403Forbidden);
+    	    }
+    	    return ServeFile(id, file);
+	}
+
+	[HttpGet]
+	[Route("dl/{token}/player_creations/{id}/{file}")]
+	public IActionResult GetDataWithToken(string token, int id, string file)
+	{
+    	    if (!ContentTokenUtils.TryValidate(token, out int userId)
+        	|| !database.Sessions.Any(s => s.UserId == userId && s.LastPing > TimeUtils.Now.AddHours(-1)))
+            {
+            	Log.Warning("Blocked data.bin with bad/expired token {Ip} creation {Id}", HttpContext.Connection.RemoteIpAddress, id);
+            	return StatusCode(StatusCodes.Status403Forbidden);
+            }
+    	    return ServeFile(id, file);
+	}
 
         protected override void Dispose(bool disposing)
         {

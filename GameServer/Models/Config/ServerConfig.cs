@@ -52,12 +52,12 @@ namespace GameServer.Models.Config
         public bool CreateDefaultModerator = true;
         public bool HideUnmoderatedCreationsFromSearch = false;
         public int MaxConcurrentRequests = 3;
-	public bool BlockPcPort = false;
+		public bool BlockSpoofedIDs = false;
         public string InstanceName = "PLGarage";
         public string ServerCommunicationKey = "";
         public string JWTSigningKey = "CHANGEMEPLEASE!!!!!!!!!!!!!!!!!!!";
-	public string ContentSigningKey = "";
-	public bool RequireContentToken = false;
+		public string ContentSigningKey = "";
+		public bool RequireContentToken = false;
         public MigratableStorageConfig Storage = new();
 
         private static ServerConfig GetFromFile()

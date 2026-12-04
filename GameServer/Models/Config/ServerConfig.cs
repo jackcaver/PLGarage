@@ -55,7 +55,7 @@ namespace GameServer.Models.Config
         public bool HideUnmoderatedCreationsFromSearch = false;
         public int MaxConcurrentRequests = 3;
 	public bool RequireAuthForCreateData = true;
-	public bool BlockPcPort = false;
+	public bool BlockSpoofedIDs = false;
         public string InstanceName = "PLGarage";
         public string ServerCommunicationKey = "";
         public string JWTSigningKey = "CHANGEMEPLEASE!!!!!!!!!!!!!!!!!!!";

@@ -103,11 +103,11 @@ namespace GameServer.Implementation.Common
                 return errorResp.Serialize();
             }
 
-	    if (LooksLikePcPort(console_id, IsRPCN))
+	    if (SpoofedID(console_id, IsRPCN))
 	    {
-    		Log.Warning("{User} logged in from the PC port (console_id {ConsoleId})", NPTicket.Username, console_id);
+    		Log.Warning("{User} logged in with a spoofed ID (console_id {ConsoleId})", NPTicket.Username, console_id);
 
-    	        if (ServerConfig.Instance.BlockPcPort)
+    	        if (ServerConfig.Instance.BlockSpoofedIDs)
     	    	{
         	    var errorResp = new Response<EmptyResponse>
             	    {
@@ -269,7 +269,7 @@ namespace GameServer.Implementation.Common
             return resp.Serialize();
         }
 
-	static bool LooksLikePcPort(string consoleId, bool IsRpcn)
+	static bool SpoofedID(string consoleId, bool IsRpcn)
 	{
     	    if (!IsRpcn || string.IsNullOrEmpty(consoleId))
                 return false;

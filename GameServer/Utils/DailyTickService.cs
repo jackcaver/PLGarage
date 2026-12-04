@@ -10,12 +10,11 @@ namespace GameServer.Utils
 {
     public class DailyTickService(ILogger<DailyTickService> logger) : IHostedService, IDisposable
     {
-        private readonly ILogger<DailyTickService> Logger = logger;
         private Timer Timer;
 
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            Logger.LogDebug("DailyTickService started");
+            logger.LogDebug("DailyTickService started");
 
             Timer = new(Tick, null, TimeUtils.UntilNextDay, TimeSpan.FromDays(1));
 
@@ -24,7 +23,7 @@ namespace GameServer.Utils
 
         private void Tick(object state)
         {
-            Logger.LogDebug("DailyTickService tick");
+            logger.LogDebug("DailyTickService tick");
 
             try
             {
@@ -38,7 +37,7 @@ namespace GameServer.Utils
                 }
                 catch (Exception e)
                 {
-                    Logger.LogError(e, "There was an error trying to reward the hot lap:");
+                    logger.LogError(e, "There was an error trying to reward the hot lap:");
                     database.ChangeTracker.Clear();
                 }
 
@@ -46,13 +45,13 @@ namespace GameServer.Utils
             }
             catch (Exception e)
             {
-                Logger.LogError(e, "There was an error trying to process daily tick:");
+                logger.LogError(e, "There was an error trying to process daily tick:");
             }
         }
 
         public Task StopAsync(CancellationToken cancellationToken)
         {
-            Logger.LogDebug("DailyTickService stopped");
+            logger.LogDebug("DailyTickService stopped");
 
             Timer.Change(Timeout.Infinite, 0);
 

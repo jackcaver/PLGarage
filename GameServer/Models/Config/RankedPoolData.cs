@@ -14,7 +14,7 @@ namespace GameServer.Models.Config
         public List<int> Weekend { get; set; } = [];
 
         // changing here so that i dont alter records and times in the database for a day
-        public string TimeZone { get; set; } = "America/Chicago";
+        public string TimeZone { get; set; } = "";
 
         public List<int> GetList(bool weekend) => weekend ? (Weekend ??= []) : (Weekday ??= []);
 
@@ -36,6 +36,10 @@ namespace GameServer.Models.Config
 
         private TimeZoneInfo GetTimeZone()
         {
+
+	    if (string.IsNullOrWhiteSpace(TimeZone))
+		return TimeZoneInfo.Local;
+	    
             try
             {
                 return TimeZoneInfo.FindSystemTimeZoneById(string.IsNullOrWhiteSpace(TimeZone) ? "UTC" : TimeZone);

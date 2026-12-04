@@ -10,7 +10,6 @@ namespace GameServer.Utils
 {
     public class RankedPoolService(ILogger<RankedPoolService> logger) : IHostedService, IDisposable
     {
-        private readonly ILogger<RankedPoolService> Logger = logger;
         private Timer Timer;
         private bool? lastWeekendActive;
 
@@ -29,7 +28,7 @@ namespace GameServer.Utils
 
                 if (lastWeekendActive != null && weekendActive != lastWeekendActive)
                 {
-                    Logger.LogInformation(weekendActive ? "Ranked pool: weekend mode on" : "Ranked pool: weekend mode off");
+                    logger.LogInformation(weekendActive ? "Ranked pool: weekend mode on" : "Ranked pool: weekend mode off");
                     ServerCommunication.NotifyRankedPoolReset();
                 }
 
@@ -37,7 +36,7 @@ namespace GameServer.Utils
             }
             catch (Exception e)
             {
-                Logger.LogError(e, "There was an error checking the ranked pool weekend mode:");
+                logger.LogError(e, "There was an error checking the ranked pool weekend mode:");
             }
         }
 

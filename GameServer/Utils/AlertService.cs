@@ -13,16 +13,15 @@ namespace GameServer.Utils
         private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
         private const int RankCheckEvery = 15;   // ticks
 
-        private readonly ILogger<AlertService> Logger = logger;
         private Timer Timer;
-        private int running;
-        private int ticks;
+        private int Running;
+        private int Ticks;
 
         private int lastExperiencePointId = -1, lastCreationPointId, lastDownloadId, lastRaceFinishedId;
 
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            Logger.LogDebug("AlertService started");
+            logger.LogDebug("AlertService started");
             Timer = new(Tick, null, TimeSpan.FromSeconds(30), Interval);
             return Task.CompletedTask;
         }
@@ -30,7 +29,7 @@ namespace GameServer.Utils
         private void Tick(object state)
         {
 
-            if (Interlocked.Exchange(ref running, 1) == 1) return;
+            if (Interlocked.Exchange(ref Running, 1) == 1) return;
 
             try
             {
@@ -48,16 +47,16 @@ namespace GameServer.Utils
                     CheckNewRows(database);
                 }
 
-                if (ticks++ % RankCheckEvery == 0)
+                if (Ticks++ % RankCheckEvery == 0)
                     AlertTriggers.UpdateRankAlerts(database);
             }
             catch (Exception e)
             {
-                Logger.LogError(e, "There was an error trying to send alerts:");
+                logger.LogError(e, "There was an error trying to send alerts:");
             }
             finally
             {
-                Interlocked.Exchange(ref running, 0);
+                Interlocked.Exchange(ref Running, 0);
             }
         }
 
@@ -113,14 +112,14 @@ namespace GameServer.Utils
             }
             catch (Exception e)
             {
-                Logger.LogError(e, $"There was an error checking alerts for {what}:");
+                logger.LogError(e, $"There was an error checking alerts for {what}:");
                 database.ChangeTracker.Clear();
             }
         }
 
         public Task StopAsync(CancellationToken cancellationToken)
         {
-            Logger.LogDebug("AlertService stopped");
+            logger.LogDebug("AlertService stopped");
             Timer?.Change(Timeout.Infinite, 0);
             return Task.CompletedTask;
         }

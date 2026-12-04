@@ -50,14 +50,17 @@ namespace GameServer.Models.Config
         public bool EnableRateLimiting = false;
         public bool DeleteCreationData = true;
         public bool CreateDefaultModerator = true;
+	      public int HotLapXpMultiplier = 1;
+	      public int MinWinStreak = 3;
         public bool HideUnmoderatedCreationsFromSearch = false;
         public int MaxConcurrentRequests = 3;
-		public bool BlockSpoofedIDs = false;
+	      public bool RequireAuthForCreateData = true;
+	      public bool BlockSpoofedIDs = false;
         public string InstanceName = "PLGarage";
         public string ServerCommunicationKey = "";
         public string JWTSigningKey = "CHANGEMEPLEASE!!!!!!!!!!!!!!!!!!!";
-		public string ContentSigningKey = "";
-		public bool RequireContentToken = false;
+	      public string ContentSigningKey = "";
+	      public bool RequireContentToken = false;
         public MigratableStorageConfig Storage = new();
 
         private static ServerConfig GetFromFile()

@@ -906,6 +906,44 @@ namespace GameServer.Controllers.Api
         }
         #endregion
 
+        #region RankedPool
+        [HttpGet]
+        [Authorize(Policy = JWTUtils.ModeratorPolicy)]
+        [Route("/api/moderation/ranked_pool")]
+        public IActionResult GetRankedPool(bool weekend, int page, int per_page)
+        {
+            var user = Moderation.GetUser(database, User);
+            if (user == null || !user.ManageRankedPool)
+                return StatusCode(403);
+
+            return Content(Moderation.GetRankedPool(database, weekend, page, per_page));
+        }
+
+        [HttpPost]
+        [Authorize(Policy = JWTUtils.ModeratorPolicy)]
+        [Route("/api/moderation/ranked_pool")]
+        public IActionResult AddToRankedPool(int creation, bool weekend)
+        {
+            var user = Moderation.GetUser(database, User);
+            if (user == null || !user.ManageRankedPool)
+                return StatusCode(403);
+
+            return Content(Moderation.AddToRankedPool(database, creation, weekend));
+        }
+
+        [HttpDelete]
+        [Authorize(Policy = JWTUtils.ModeratorPolicy)]
+        [Route("/api/moderation/ranked_pool")]
+        public IActionResult RemoveFromRankedPool(int? index, int? creation, bool weekend)
+        {
+            var user = Moderation.GetUser(database, User);
+            if (user == null || !user.ManageRankedPool)
+                return StatusCode(403);
+
+            return Content(Moderation.RemoveFromRankedPool(index, creation, weekend));
+        }
+        #endregion
+
         #region ScoreManagement
         [HttpDelete]
         [Authorize(Policy = JWTUtils.ModeratorPolicy)]

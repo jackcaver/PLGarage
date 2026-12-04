@@ -159,12 +159,14 @@ namespace GameServer.Implementation.Player
 
         public static string GetSkillLevel(Database database, SessionData session, string[] id)
         {
+            var ids = id.Select(part => int.TryParse(part, out int value) ? value : 0)
+                .Where(value => value > 0)
+                .ToList();
+
             var users = database.Users
-                    .AsNoTracking()
-                    .AsSplitQuery()
-                    .Include(u => u.PlayerCreationPoints)
-                    .Include(u => u.PlayerExperiencePoints)
-                    .Where(match => id.Contains(match.UserId.ToString())).ToList();
+                .AsNoTracking()
+                .Where(match => ids.Contains(match.UserId))
+                .ToList();
 
             if (users.Count == 0)
             {

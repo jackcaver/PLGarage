@@ -11,7 +11,7 @@ namespace GameServer.Utils
     public class RankedPoolService(ILogger<RankedPoolService> logger) : IHostedService, IDisposable
     {
         private Timer Timer;
-        private bool? lastWeekendActive;
+        private bool? LastWeekendActive;
 
         public Task StartAsync(CancellationToken cancellationToken)
         {
@@ -24,15 +24,15 @@ namespace GameServer.Utils
             try
             {
                 var pool = ContentUpdates.ReadRankedPoolData() ?? new RankedPoolData();
-                bool weekendActive = pool.IsWeekendActive(DateTime.UtcNow);
+                bool WeekendActive = pool.IsWeekendActive(DateTime.UtcNow);
 
-                if (lastWeekendActive != null && weekendActive != lastWeekendActive)
+                if (LastWeekendActive != null && WeekendActive != LastWeekendActive)
                 {
-                    logger.LogInformation(weekendActive ? "Ranked pool: weekend mode on" : "Ranked pool: weekend mode off");
+                    logger.LogInformation(WeekendActive ? "Ranked pool: weekend mode on" : "Ranked pool: weekend mode off");
                     ServerCommunication.NotifyRankedPoolReset();
                 }
 
-                lastWeekendActive = weekendActive;
+                LastWeekendActive = WeekendActive;
             }
             catch (Exception e)
             {

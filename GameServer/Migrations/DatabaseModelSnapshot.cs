@@ -542,6 +542,9 @@ namespace GameServer.Migrations
                     b.Property<bool>("HasRead")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("IsMNR")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("Platform")
                         .HasColumnType("int");
 

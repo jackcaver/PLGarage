@@ -27,7 +27,8 @@ namespace GameServer.Implementation.Player
                 if (per_page < 1) per_page = BackgroundCheckPageSize;
 
                 var query = database.PlayerAchievements
-                    .Where(alert => alert.PlayerId == session.UserId && alert.Platform == session.Platform)
+                    .Where(alert => alert.PlayerId == session.UserId && alert.Platform == session.Platform
+                                    && alert.IsMNR == session.IsMNR)
                     .OrderByDescending(alert => alert.CreatedAt)
                     .ThenByDescending(alert => alert.Id);
 
@@ -90,7 +91,7 @@ namespace GameServer.Implementation.Player
         }
 
         public static void Add(Database database, int playerId, AchievementType typeId, int? value = null, int? creationId = null,
-            Platform platform = Platform.PS3, bool relevant = true, bool read = false)
+            Platform platform = Platform.PS3, bool relevant = true, bool read = false, bool isMNR = true)
         {
             DateTime now = TimeUtils.Now;
             database.PlayerAchievements.Add(new PlayerAchievement
@@ -100,6 +101,7 @@ namespace GameServer.Implementation.Player
                 Value = value,
                 PlayerCreationId = creationId,
                 Platform = platform,
+                IsMNR = isMNR,
                 HasRead = read,
                 Relevant = relevant,
                 CreatedAt = now,

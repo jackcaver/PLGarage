@@ -28,6 +28,7 @@ namespace GameServer.Models.PlayerData
         public bool Relevant { get; set; } = true;
 
         public Platform Platform { get; set; } = Platform.PS3;
+        public bool IsMNR { get; set; } = true;
 
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }

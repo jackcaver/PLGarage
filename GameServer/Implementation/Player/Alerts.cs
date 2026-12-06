@@ -4,6 +4,7 @@ using System.Linq;
 using GameServer.Models;
 using GameServer.Models.PlayerData;
 using GameServer.Models.Response;
+using GameServer.Models.Config;
 using GameServer.Utils;
 using Microsoft.EntityFrameworkCore;
 
@@ -54,7 +55,7 @@ namespace GameServer.Implementation.Player
                     list.Add(new Achievement
                     {
                         id = alert.Id,
-                        achievement_type_id = alert.TypeId,
+                        achievement_type_id = (int)alert.TypeId,
                         player_id = alert.PlayerId,
                         player_creation_id = alert.PlayerCreationId?.ToString() ?? "",
                         player_creation_name = creationName ?? "",
@@ -88,7 +89,7 @@ namespace GameServer.Implementation.Player
             return resp.Serialize();
         }
 
-        public static void Add(Database database, int playerId, int typeId, int? value = null, int? creationId = null,
+        public static void Add(Database database, int playerId, AchievementType typeId, int? value = null, int? creationId = null,
             Platform platform = Platform.PS3, bool relevant = true, bool read = false)
         {
             DateTime now = TimeUtils.Now;

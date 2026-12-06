@@ -11,41 +11,41 @@ namespace GameServer.Implementation.Player
 {
     public static class AlertTriggers
     {
-        private static readonly (int Threshold, int Type)[] RaceXpMilestones =
+        private static readonly (int Threshold, AchievementType Type)[] RaceXpMilestones =
         [
-            (10_000, AchievementTypes.RaceXp10000),
-            (100_000, AchievementTypes.RaceXp100000),
-            (1_000_000, AchievementTypes.RaceXp1000000)
+            (10_000, AchievementType.RaceXp10000),
+            (100_000, AchievementType.RaceXp100000),
+            (1_000_000, AchievementType.RaceXp1000000)
         ];
 
-        private static readonly (int Xp, int Type, int Slots)[] SlotRewards =
+        private static readonly (int Xp, AchievementType Type, int Slots)[] SlotRewards =
         [
-            (1_000, AchievementTypes.SlotsReward1000CreateXp, 5),
-            (5_000, AchievementTypes.SlotsReward5000CreateXp, 5),
-            (10_000, AchievementTypes.SlotsReward10000CreateXp, 10),
-            (100_000, AchievementTypes.SlotsReward100000CreateXp, 10),
-            (250_000, AchievementTypes.SlotsReward250000CreateXp, 10)
+            (1_000, AchievementType.SlotsReward1000CreateXp, 5),
+            (5_000, AchievementType.SlotsReward5000CreateXp, 5),
+            (10_000, AchievementType.SlotsReward10000CreateXp, 10),
+            (100_000, AchievementType.SlotsReward100000CreateXp, 10),
+            (250_000, AchievementType.SlotsReward250000CreateXp, 10)
         ];
 
-        private static readonly (int Threshold, int Type)[] DownloadMilestones =
+        private static readonly (int Threshold, AchievementType Type)[] DownloadMilestones =
         [
-            (5, AchievementTypes.CreationDownloads5),
-            (10, AchievementTypes.CreationDownloads10),
-            (25, AchievementTypes.CreationDownloads25),
-            (100, AchievementTypes.CreationDownloads100),
-            (500, AchievementTypes.CreationDownloads500)
+            (5, AchievementType.CreationDownloads5),
+            (10, AchievementType.CreationDownloads10),
+            (25, AchievementType.CreationDownloads25),
+            (100, AchievementType.CreationDownloads100),
+            (500, AchievementType.CreationDownloads500)
         ];
 
-        private static readonly (int Threshold, int Type)[] CreationXpMilestones =
+        private static readonly (int Threshold, AchievementType Type)[] CreationXpMilestones =
         [
-            (100, AchievementTypes.CreationCreateXp100),
-            (1_000, AchievementTypes.CreationCreateXp1000),
-            (10_000, AchievementTypes.CreationCreateXp10000)
+            (100, AchievementType.CreationCreateXp100),
+            (1_000, AchievementType.CreationCreateXp1000),
+            (10_000, AchievementType.CreationCreateXp10000)
         ];
 
         private const int SharingTrophyDownloads = 10;
 
-        private static int? NextMilestone(IReadOnlyList<(int Threshold, int Type)> milestones, double amount, ICollection<int> alerted)
+        private static AchievementType? NextMilestone(IReadOnlyList<(int Threshold, AchievementType Type)> milestones, double amount, ICollection<AchievementType> alerted)
         {
             int reached = -1, done = -1;
             for (int i = 0; i < milestones.Count; i++)
@@ -78,11 +78,11 @@ namespace GameServer.Implementation.Player
             var sentTypes = sent.Select(alert => alert.TypeId).ToHashSet();
 
             int level = SkillConfig.Instance.GetSkillLevel((int) Math.Floor(totals.TotalXp)).Id;
-            int lastAlertedLevel = sent.Where(alert => alert.TypeId == AchievementTypes.LevelUp).Max(alert => alert.Value) ?? 1;
+            int lastAlertedLevel = sent.Where(alert => alert.TypeId == AchievementType.LevelUp).Max(alert => alert.Value) ?? 1;
             if (level > lastAlertedLevel)
-                Alerts.Add(database, playerId, AchievementTypes.LevelUp, value: level, platform: platform);
+                Alerts.Add(database, playerId, AchievementType.LevelUp, value: level, platform: platform);
 
-            int? raceMilestone = NextMilestone(RaceXpMilestones, totals.RaceXp, sentTypes);
+            AchievementType? raceMilestone = NextMilestone(RaceXpMilestones, totals.RaceXp, sentTypes);
             if (raceMilestone != null)
                 Alerts.Add(database, playerId, raceMilestone.Value, platform: platform);
 
@@ -118,22 +118,22 @@ namespace GameServer.Implementation.Player
                 .Select(alert => alert.TypeId)
                 .ToHashSet();
 
-            int? downloadMilestone = NextMilestone(DownloadMilestones, creation.Downloads, sentForCreation);
+            AchievementType? downloadMilestone = NextMilestone(DownloadMilestones, creation.Downloads, sentForCreation);
             if (downloadMilestone != null)
                 Alerts.Add(database, creation.PlayerId, downloadMilestone.Value, creationId: creationId, platform: creation.Platform);
 
-            int? xpMilestone = NextMilestone(CreationXpMilestones, creation.Points, sentForCreation);
+            AchievementType? xpMilestone = NextMilestone(CreationXpMilestones, creation.Points, sentForCreation);
             if (xpMilestone != null)
                 Alerts.Add(database, creation.PlayerId, xpMilestone.Value, creationId: creationId, platform: creation.Platform);
 
             // These are technically silent 
             if (creation.Downloads >= SharingTrophyDownloads)
             {
-                int? sharingType = creation.Type switch
+                AchievementType? sharingType = creation.Type switch
                 {
-                    PlayerCreationType.KART => AchievementTypes.SharingKartsTrophy,
-                    PlayerCreationType.CHARACTER => AchievementTypes.SharingModsTrophy,
-                    PlayerCreationType.TRACK => AchievementTypes.SharingSplinesTrophy,
+                    PlayerCreationType.KART => AchievementType.SharingKartsTrophy,
+                    PlayerCreationType.CHARACTER => AchievementType.SharingModsTrophy,
+                    PlayerCreationType.TRACK => AchievementType.SharingSplinesTrophy,
                     _ => null
                 };
 
@@ -164,11 +164,11 @@ namespace GameServer.Implementation.Player
 
             bool alreadySent = database.PlayerAchievements.Any(alert =>
                 alert.PlayerId == playerId
-                && alert.TypeId == AchievementTypes.HottestWinStreak
+                && alert.TypeId == AchievementType.HottestWinStreak
                 && (streakStart == null || alert.CreatedAt > streakStart));
 
             if (!alreadySent)
-                Alerts.Add(database, playerId, AchievementTypes.HottestWinStreak);
+                Alerts.Add(database, playerId, AchievementType.HottestWinStreak);
         }
 
         private const int HotLapScoreGroup = 700;
@@ -194,10 +194,10 @@ namespace GameServer.Implementation.Player
             for (int i = 0; i < results.Count; i++)
             {
                 int place = rewarded.Count + 1;
-                (int Xp, int Type) reward;
-                if (place == 1) reward = (10_000, AchievementTypes.HotLapTop1);
-                else if (place <= 10) reward = (1_000, AchievementTypes.HotLapTop10);
-                else if (place <= topTenPercent) reward = (100, AchievementTypes.HotLapTop10Percent);
+                (int Xp, AchievementType Type) reward;
+                if (place == 1) reward = (10_000, AchievementType.HotLapTop1);
+                else if (place <= 10) reward = (1_000, AchievementType.HotLapTop10);
+                else if (place <= topTenPercent) reward = (100, AchievementType.HotLapTop10Percent);
                 else break;
 
                 var result = results[i];
@@ -218,42 +218,42 @@ namespace GameServer.Implementation.Player
 
         private static readonly int[] Tiers = [10, 25, 100, 1000];
 
-        private static readonly int[] RankTypes =
+        private static readonly AchievementType[] RankTypes =
         [
-            AchievementTypes.EnteredTop10RaceXp, AchievementTypes.EnteredTop25RaceXp,
-            AchievementTypes.EnteredTop100RaceXp, AchievementTypes.EnteredTop1000RaceXp,
-            AchievementTypes.FellOutOfTop10RaceXp, AchievementTypes.FellOutOfTop25RaceXp,
-            AchievementTypes.FellOutOfTop100RaceXp, AchievementTypes.FellOutOfTop1000RaceXp
+            AchievementType.EnteredTop10RaceXp, AchievementType.EnteredTop25RaceXp,
+            AchievementType.EnteredTop100RaceXp, AchievementType.EnteredTop1000RaceXp,
+            AchievementType.FellOutOfTop10RaceXp, AchievementType.FellOutOfTop25RaceXp,
+            AchievementType.FellOutOfTop100RaceXp, AchievementType.FellOutOfTop1000RaceXp
         ];
 
         private static int TierOf(int rank) => Tiers.FirstOrDefault(tier => rank <= tier);   // 0 = outside the top 1000
 
-        private static int EnteredType(int tier) => tier switch
+        private static AchievementType EnteredType(int tier) => tier switch
         {
-            10 => AchievementTypes.EnteredTop10RaceXp,
-            25 => AchievementTypes.EnteredTop25RaceXp,
-            100 => AchievementTypes.EnteredTop100RaceXp,
-            _ => AchievementTypes.EnteredTop1000RaceXp
+            10 => AchievementType.EnteredTop10RaceXp,
+            25 => AchievementType.EnteredTop25RaceXp,
+            100 => AchievementType.EnteredTop100RaceXp,
+            _ => AchievementType.EnteredTop1000RaceXp
         };
 
-        private static int FellOutType(int tier) => tier switch
+        private static AchievementType FellOutType(int tier) => tier switch
         {
-            10 => AchievementTypes.FellOutOfTop10RaceXp,
-            25 => AchievementTypes.FellOutOfTop25RaceXp,
-            100 => AchievementTypes.FellOutOfTop100RaceXp,
-            _ => AchievementTypes.FellOutOfTop1000RaceXp
+            10 => AchievementType.FellOutOfTop10RaceXp,
+            25 => AchievementType.FellOutOfTop25RaceXp,
+            100 => AchievementType.FellOutOfTop100RaceXp,
+            _ => AchievementType.FellOutOfTop1000RaceXp
         };
 
 
-        private static int TierFromAlert(int type) => type switch
+        private static int TierFromAlert(AchievementType type) => type switch
         {
-            AchievementTypes.EnteredTop10RaceXp => 10,
-            AchievementTypes.EnteredTop25RaceXp => 25,
-            AchievementTypes.EnteredTop100RaceXp => 100,
-            AchievementTypes.EnteredTop1000RaceXp => 1000,
-            AchievementTypes.FellOutOfTop10RaceXp => 25,
-            AchievementTypes.FellOutOfTop25RaceXp => 100,
-            AchievementTypes.FellOutOfTop100RaceXp => 1000,
+            AchievementType.EnteredTop10RaceXp => 10,
+            AchievementType.EnteredTop25RaceXp => 25,
+            AchievementType.EnteredTop100RaceXp => 100,
+            AchievementType.EnteredTop1000RaceXp => 1000,
+            AchievementType.FellOutOfTop10RaceXp => 25,
+            AchievementType.FellOutOfTop25RaceXp => 100,
+            AchievementType.FellOutOfTop100RaceXp => 1000,
             _ => 0
         };
 
@@ -290,7 +290,7 @@ namespace GameServer.Implementation.Player
                 if (now == last) continue;
 
                 bool improved = now != 0 && (last == 0 || now < last);
-                int type = improved ? EnteredType(now) : FellOutType(last);
+                AchievementType type = improved ? EnteredType(now) : FellOutType(last);
 
                 Alerts.Add(database, playerId, type, platform: platform, read: firstRun);
             }

@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
+using GameServer.Models.Config;
 
 namespace GameServer.Models.PlayerData
 {
@@ -17,7 +18,7 @@ namespace GameServer.Models.PlayerData
         [ForeignKey(nameof(PlayerId))]
         public User Player { get; set; }
 
-        public int TypeId { get; set; }
+        public AchievementType TypeId { get; set; }
 
         public int? Value { get; set; }
 

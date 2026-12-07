@@ -1283,7 +1283,7 @@ namespace GameServer.Implementation.Common
                 return error;
             
             var hotlap = ContentUpdates.ReadHotlapData() ?? new HotLapData { TrackId = -1, Queue = [] };
-            hotlap.TrackId = creationID;
+            hotlap.ChangeTrack(creationID);
             ContentUpdates.WriteHotlapData(hotlap);
             
 
@@ -1413,6 +1413,118 @@ namespace GameServer.Implementation.Common
             return "ok";
         }
         #endregion
+
+        #region RankedPool
+        private static string ValidateRankedTrack(Database database, int creationID)
+        {
+            if (creationID <= 0)
+                return "error_creation_not_found";
+            if (creationID < RankedPoolData.FirstPlayerCreationId)
+                return null;
+
+            var creation = database.PlayerCreations.FirstOrDefault(match => match.PlayerCreationId == creationID);
+            if (creation == null)
+                return "error_creation_not_found";
+            if (creation.Type != PlayerCreationType.TRACK)
+                return "error_not_a_track";
+            if (!creation.IsMNR || creation.Platform != Platform.PS3)
+                return "error_wrong_game_or_platform";
+            if (!creation.AutoReset)
+                return "error_track_no_autoreset";
+            if (creation.ModerationStatus == ModerationStatus.BANNED || creation.ModerationStatus == ModerationStatus.ILLEGAL)
+                return "error_track_banned";
+
+            return null;
+        }
+
+        public static string GetRankedPool(Database database, bool weekend, int page, int per_page)
+        {
+            if (page <= 0)
+                page = 1;
+            if (per_page <= 0)
+                per_page = 20;
+
+            var pool = ContentUpdates.ReadRankedPoolData() ?? new RankedPoolData();
+            var list = pool.GetList(weekend);
+            var pageIds = list.Skip(PageCalculator.GetPageStart(page, per_page)).Take(per_page).ToList();
+
+            var infos = database.PlayerCreations
+                .Where(creation => pageIds.Contains(creation.PlayerCreationId))
+                .Select(creation => new MinimalCreationInfo
+                {
+                    ID = creation.PlayerCreationId,
+                    Name = creation.Name,
+                    Description = creation.Description,
+                    Type = creation.Type,
+                    PlayerID = creation.PlayerId,
+                    Username = creation.Author.Username,
+                    ModerationStatus = creation.ModerationStatus,
+                    IsMNR = creation.IsMNR
+                })
+                .ToList()
+                .ToDictionary(info => info.ID);
+
+            var entries = pageIds
+                .Select(id => infos.TryGetValue(id, out var info)
+                    ? info
+                    : new MinimalCreationInfo
+                    {
+                        ID = id,
+                        Name = id < RankedPoolData.FirstPlayerCreationId ? "(built-in track)" : "(creation not found)"
+                    })
+                .ToList();
+
+            return JsonConvert.SerializeObject(new
+            {
+                Total = list.Count,
+                Page = entries,
+                WeekendActive = pool.IsWeekendActive(DateTime.UtcNow)
+            });
+        }
+
+        public static string AddToRankedPool(Database database, int creationID, bool weekend)
+        {
+            string error = ValidateRankedTrack(database, creationID);
+            if (error != null)
+                return error;
+
+            var pool = ContentUpdates.ReadRankedPoolData() ?? new RankedPoolData();
+            var list = pool.GetList(weekend);
+            if (list.Contains(creationID))
+                return "error_already_in_pool";
+
+            list.Add(creationID);
+            ContentUpdates.WriteRankedPoolData(pool);
+            ServerCommunication.NotifyRankedPoolReset();
+
+            return "ok";
+        }
+
+        public static string RemoveFromRankedPool(int? index, int? creationID, bool weekend)
+        {
+            var pool = ContentUpdates.ReadRankedPoolData();
+            if (pool == null)
+                return "error_no_ranked_pool_file";
+
+            var list = pool.GetList(weekend);
+
+            if (index != null)
+            {
+                if (index.Value < 0 || index.Value >= list.Count)
+                    return "error_invalid_index";
+
+                list.RemoveAt(index.Value);
+            }
+
+            if (creationID != null)
+                list.RemoveAll(match => match == creationID.Value);
+
+            ContentUpdates.WriteRankedPoolData(pool);
+            ServerCommunication.NotifyRankedPoolReset();
+
+            return "ok";
+        }
+        #endregion      
 
         #region ScoreManagement
         public static string RemoveScore(Database database, IUGCStorage storage, int scoreId)
@@ -1830,6 +1942,9 @@ namespace GameServer.Implementation.Common
                 ViewPlayerComplaints = permissions.ViewPlayerComplaints,
                 ViewPlayerCreationComplaints = permissions.ViewPlayerCreationComplaints,
                 ManageHotlap = permissions.ManageHotlap,
+                ManageRankedPool = permissions.ManageRankedPool,
+                ManageXPModifier = permissions.ManageXPModifier,
+                ManageServerConfig = permissions.ManageServerConfig,
                 ManageAnnouncements = permissions.ManageAnnouncements,
                 ManageSystemEvents = permissions.ManageSystemEvents,
                 ManageWhitelist = permissions.ManageWhitelist,
@@ -1843,7 +1958,8 @@ namespace GameServer.Implementation.Common
                 RemoveProfileAvatars = permissions.RemoveProfileAvatars,
                 ResetCreationStats = permissions.ResetCreationStats,
                 ResetUserStats = permissions.ResetUserStats,
-                RemoveUsers = permissions.RemoveUsers
+                RemoveUsers = permissions.RemoveUsers,
+                RemoveScores = permissions.RemoveScores
             });
 
             database.SaveChanges();
@@ -1865,6 +1981,9 @@ namespace GameServer.Implementation.Common
                 ManageAnnouncements = true,
                 ManageSystemEvents = true,
                 ManageHotlap = true,
+                ManageRankedPool = true,
+                ManageXPModifier = true,
+                ManageServerConfig = true,
                 ManageTeamPicks = true,
                 ViewGriefReports = true,
                 ViewPlayerComplaints = true,
@@ -1962,6 +2081,9 @@ namespace GameServer.Implementation.Common
             moderator.ViewPlayerCreationComplaints = permissions.ViewPlayerCreationComplaints;
             moderator.ManageAnnouncements = permissions.ManageAnnouncements;
             moderator.ManageHotlap = permissions.ManageHotlap;
+            moderator.ManageRankedPool = permissions.ManageRankedPool;
+            moderator.ManageXPModifier = permissions.ManageXPModifier;
+            moderator.ManageServerConfig = permissions.ManageServerConfig;
             moderator.ManageSystemEvents = permissions.ManageSystemEvents;
             moderator.ManageWhitelist = permissions.ManageWhitelist;
             moderator.ManageTeamPicks = permissions.ManageTeamPicks;

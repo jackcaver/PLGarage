@@ -155,6 +155,14 @@ namespace GameServer.Controllers.Common
                         && match.Longitude <= game_player_stats.longitude + marginOfError))
                             dbscore.LocationTag = game_player_stats.location_tag;
             }
+            else if (game.game_type == GameType.ONLINE_HOT_SEAT_RACE)
+            {
+                score = database.Scores.FirstOrDefault(match => match.PlayerId == game.host_player_id
+                    && match.SubKeyId == game_player_stats.track_idx
+                    && match.SubGroupId == (int)game.game_type - 10
+                    && match.Platform == session.Platform && match.IsMNR == session.IsMNR
+                    && match.CreatedAt >= TimeUtils.DayStart);
+            }
             else
             {
                 score = database.Scores.FirstOrDefault(match => match.PlayerId == game.host_player_id

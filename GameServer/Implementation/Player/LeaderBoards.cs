@@ -339,6 +339,9 @@ namespace GameServer.Implementation.Player
                 .Include(s => s.User)
                 .Where(match => match.IsMNR && match.SubGroupId == (int)game_type-10 && !match.User.IsBanned);
 
+            if (game_type == GameType.ONLINE_HOT_SEAT_RACE)
+                scoresQuery = scoresQuery.Where(match => match.CreatedAt >= TimeUtils.DayStart);
+            
             if (usernameFilter != null)
             {
                 var usernames = usernameFilter.Split(',');
@@ -812,7 +815,8 @@ namespace GameServer.Implementation.Player
             var score = database.Scores
                 .AsNoTracking()
                 .Include(s => s.User)
-                .Where(match => match.IsMNR && match.SubGroupId == (int)game_type-10 && !match.User.IsBanned)
+                .Where(match => match.IsMNR && match.SubGroupId == (int)game_type-10 && !match.User.IsBanned 
+                    && (game_type != GameType.ONLINE_HOT_SEAT_RACE || match.CreatedAt >= TimeUtils.DayStart))
                 .Select(score => new LeaderboardPlayer
                 {
                     best_lap_time = score.BestLapTime,

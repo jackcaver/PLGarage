@@ -190,9 +190,6 @@ namespace GameServer.Implementation.Common
         
         public static void GetNewHotLap(Database database)
         {
-            database.Scores.RemoveRange(database.Scores.Where(match => match.SubGroupId == 700 && match.IsMNR).ToList());
-            database.SaveChanges();
-
             HotLapData hotlap = ReadHotlapData() ?? new HotLapData { TrackId = -1, Queue = [] };
             hotlap.Queue ??= [];
 

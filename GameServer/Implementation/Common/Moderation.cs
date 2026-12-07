@@ -1402,7 +1402,8 @@ namespace GameServer.Implementation.Common
                 .FirstOrDefault(s => s.Id == scoreId
                     && s.IsMNR
                     && s.SubGroupId == 700
-                    && s.SubKeyId == hotlap.TrackId);
+                    && s.SubKeyId == hotlap.TrackId
+                    && s.CreatedAt >= TimeUtils.DayStart);
 
             if (score == null)
                 return null;

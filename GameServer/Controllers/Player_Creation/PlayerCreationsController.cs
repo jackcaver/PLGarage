@@ -239,30 +239,40 @@ namespace GameServer.Controllers.Player_Creation
             return File(data, contentType);
         }
 
-	[HttpGet]
-	[Route("player_creations/{id}/{file}")]
-	public IActionResult GetData(int id, string file)
-	{
+    [HttpGet]
+    [Route("player_creations/{id}/{file}")]
+    public IActionResult GetData(int id, string file)
+    {
     	    if (file == "data.bin" && ServerConfig.Instance.RequireContentToken && ContentTokenUtils.Enabled)
     	    {
         	Log.Warning("Blocked untokened data.bin {Ip} creation {Id}", HttpContext.Connection.RemoteIpAddress, id);
         	return StatusCode(StatusCodes.Status403Forbidden);
     	    }
     	    return ServeFile(id, file);
-	}
+    }
 
-	[HttpGet]
-	[Route("dl/{token}/player_creations/{id}/{file}")]
-	public IActionResult GetDataWithToken(string token, int id, string file)
-	{
-    	    if (!ContentTokenUtils.TryValidate(token, out int userId)
-        	|| !database.Sessions.Any(s => s.UserId == userId && s.LastPing > TimeUtils.Now.AddHours(-1)))
-            {
-            	Log.Warning("Blocked data.bin with bad/expired token {Ip} creation {Id}", HttpContext.Connection.RemoteIpAddress, id);
-            	return StatusCode(StatusCodes.Status403Forbidden);
-            }
-    	    return ServeFile(id, file);
-	}
+    [HttpGet]
+    [Route("dl/{token}/player_creations/{id}/{file}")]
+    public IActionResult GetDataWithToken(string token, int id, string file)
+    {
+        bool valid = false;
+        if (ContentTokenUtils.TryParse(token, out int userId, out string signature))
+        {
+            DateTime cutoff = TimeUtils.Now.AddHours(-1);
+            var sessionIds = database.Sessions
+                .Where(s => s.UserId == userId && s.LastPing > cutoff)
+                .Select(s => s.SessionId)
+                .ToList();
+            valid = sessionIds.Any(sessionId => ContentTokenUtils.Matches(userId, sessionId, signature));
+        }
+
+        if (!valid)
+        {
+            Log.Warning("Blocked data.bin with bad/expired token {Ip} creation {Id}", HttpContext.Connection.RemoteIpAddress, id);
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+        return ServeFile(id, file);
+    }
 
         protected override void Dispose(bool disposing)
         {

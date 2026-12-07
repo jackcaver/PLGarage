@@ -32,8 +32,8 @@ namespace GameServer.Implementation.Player
                     .OrderByDescending(alert => alert.CreatedAt)
                     .ThenByDescending(alert => alert.Id);
 
-                total = query.Count();
                 var alerts = query.Skip((page - 1) * per_page).Take(per_page).ToList();
+                total = alerts.Count;
 
                 var creationIds = alerts
                     .Where(alert => alert.PlayerCreationId != null)

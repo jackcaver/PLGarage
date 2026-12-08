@@ -66,7 +66,7 @@ namespace GameServer.Controllers.Api
                 .OrderByDescending(entry => entry.EndedAt)
                 .FirstOrDefault();
 
-            if (previousHotlap == null || previousHotlap.TrackId <= 0)
+            if (previousHotlap == null)
                 return NotFound(new { error = "error_no_previous_hotlap" });
 
             PlayerCreationData track = database.PlayerCreations
@@ -75,7 +75,7 @@ namespace GameServer.Controllers.Api
                 .Include(c => c.RatingsData)
                 .FirstOrDefault(c => c.PlayerCreationId == previousHotlap.TrackId);
 
-            if (track == null)
+            if (track == null || track.Type == PlayerCreationType.DELETED)
                 return NotFound(new { error = "error_creation_not_found", trackId = previousHotlap.TrackId });
 
             var dto = new HotlapPreviousDto

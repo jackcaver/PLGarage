@@ -59,7 +59,8 @@ namespace GameServer.Controllers.Api
                 .Include(s => s.User)
                 .Where(s => s.IsMNR
                     && s.SubGroupId == HotlapSubGroupId
-                    && s.SubKeyId == trackId)
+                    && s.SubKeyId == trackId
+                    && s.CreatedAt >= TimeUtils.DayStart)
                 .OrderBy(s => s.BestLapTime)
                 .ThenBy(s => s.UpdatedAt)
                 .ThenBy(s => s.Id)

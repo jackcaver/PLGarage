@@ -1,4 +1,6 @@
 ﻿using GameServer.Models;
+using GameServer.Implementation.Common;
+using GameServer.Models.Config;
 using GameServer.Models.GameBrowser;
 using GameServer.Models.PlayerData;
 using GameServer.Models.PlayerData.PlayerCreations;
@@ -340,7 +342,12 @@ namespace GameServer.Implementation.Player
                 .Where(match => match.IsMNR && match.SubGroupId == (int)game_type-10 && !match.User.IsBanned);
 
             if (game_type == GameType.ONLINE_HOT_SEAT_RACE)
+            {
+                HotLapData hotlap = ContentUpdates.ReadHotlapData();
                 scoresQuery = scoresQuery.Where(match => match.CreatedAt >= TimeUtils.DayStart);
+                if (hotlap != null)
+                    scoresQuery = scoresQuery.Where(match => match.SubKeyId == hotlap.TrackId);
+            }
             
             if (usernameFilter != null)
             {
@@ -812,11 +819,22 @@ namespace GameServer.Implementation.Player
                 .ToLinqToDB()
                 .FirstOrDefault(match => match.player_id == player_id);
             
-            var score = database.Scores
+            var scoresQuery = database.Scores
                 .AsNoTracking()
                 .Include(s => s.User)
-                .Where(match => match.IsMNR && match.SubGroupId == (int)game_type-10 && !match.User.IsBanned 
-                    && (game_type != GameType.ONLINE_HOT_SEAT_RACE || match.CreatedAt >= TimeUtils.DayStart))
+                .Where(match => match.IsMNR
+                    && match.SubGroupId == (int)game_type - 10
+                    && !match.User.IsBanned);
+
+            if (game_type == GameType.ONLINE_HOT_SEAT_RACE)
+            {
+                scoresQuery = scoresQuery.Where(match => match.CreatedAt >= TimeUtils.DayStart);
+                HotLapData hotlap = ContentUpdates.ReadHotlapData();
+                if (hotlap != null)
+                    scoresQuery = scoresQuery.Where(match => match.SubKeyId == hotlap.TrackId);
+            }
+
+            var score = scoresQuery
                 .Select(score => new LeaderboardPlayer
                 {
                     best_lap_time = score.BestLapTime,

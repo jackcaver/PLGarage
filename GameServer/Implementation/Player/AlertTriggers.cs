@@ -176,8 +176,8 @@ namespace GameServer.Implementation.Player
 
         public static void AwardHotLap(Database database, int trackId)
         {
-            // step back to award based on previous results, making sure we are in the previous day
-            DateTime dayStart = TimeUtils.Now.AddHours(-12).Date;
+            
+            DateTime dayStart = TimeUtils.DayStart.AddDays(-1);
             DateTime dayEnd = dayStart.AddDays(1);
 
             var results = database.Scores

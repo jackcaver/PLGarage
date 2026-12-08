@@ -176,10 +176,15 @@ namespace GameServer.Implementation.Player
 
         public static void AwardHotLap(Database database, int trackId)
         {
+            
+            DateTime dayStart = TimeUtils.DayStart.AddDays(-1);
+            DateTime dayEnd = dayStart.AddDays(1);
+
             var results = database.Scores
                 .AsNoTracking()
                 .Where(score => score.SubGroupId == HotLapScoreGroup && score.IsMNR && score.SubKeyId == trackId
-                                && score.BestLapTime > 0 && !score.User.IsBanned)
+                        && score.CreatedAt >= dayStart && score.CreatedAt < dayEnd
+                        && score.BestLapTime > 0 && !score.User.IsBanned)
                 .OrderBy(score => score.BestLapTime)
                 .ThenBy(score => score.UpdatedAt)
                 .ThenBy(score => score.Id)

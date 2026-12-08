@@ -17,9 +17,9 @@ namespace GameServer.Controllers.Common
         {
             var session = Session.GetSession(database, User);
             string serverURL = UserGeneratedContentUtils.GetCDNURL(Request);
-	    string creationsURL = $"{serverURL}/player_creations/";
-	    if (ContentTokenUtils.Enabled && session.SessionId != Guid.Empty)
-    		creationsURL = $"{serverURL}/dl/{ContentTokenUtils.Create(session.UserId)}/player_creations/";
+	        string creationsURL = $"{serverURL}/player_creations/";
+	        if (ContentTokenUtils.Enabled && session.SessionId != Guid.Empty)
+    		    creationsURL = $"{serverURL}/dl/{ContentTokenUtils.Create(session.UserId, session.SessionId)}/player_creations/";
 
             var resp = new Response<ContentURLsResponse>
             {

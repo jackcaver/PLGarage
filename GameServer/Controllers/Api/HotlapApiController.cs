@@ -52,6 +52,49 @@ namespace GameServer.Controllers.Api
             return Ok(dto);
         }
 
+        [HttpGet]
+        [Route("/api/hotlap/previous")]
+        public IActionResult GetPreviousHotlap([FromQuery] int max = 10)
+        {
+            max = Math.Clamp(max, 0, 10);
+
+            HotLapData hotlap = ContentUpdates.ReadHotlapData();
+            if (hotlap == null)
+                return NotFound(new { error = "error_no_hotlap_file" });
+
+            HotLapHistoryEntry previousHotlap = hotlap.History?
+                .OrderByDescending(entry => entry.EndedAt)
+                .FirstOrDefault();
+
+            if (previousHotlap == null)
+                return NotFound(new { error = "error_no_previous_hotlap" });
+
+            PlayerCreationData track = database.PlayerCreations
+                .AsNoTracking()
+                .Include(c => c.Author)
+                .Include(c => c.RatingsData)
+                .FirstOrDefault(c => c.PlayerCreationId == previousHotlap.TrackId);
+
+            if (track == null || track.Type == PlayerCreationType.DELETED)
+                return NotFound(new { error = "error_creation_not_found", trackId = previousHotlap.TrackId });
+
+            var dto = new HotlapPreviousDto
+            {
+                track = new HotlapTrackDto
+                {
+                    id = track.PlayerCreationId,
+                    name = track.Name,
+                    rating = track.StarRating,
+                    creatorId = track.Author?.UserId,
+                    creatorUsername = track.Author?.Username
+                },
+                endedAt = new DateTimeOffset(previousHotlap.EndedAt),
+                topTimes = max == 0 ? new List<HotlapTimeDto>() : GetTopTimes(track.PlayerCreationId, max)
+            };
+
+            return Ok(dto);
+        }
+
         private List<HotlapTimeDto> GetTopTimes(int trackId, int limit)
         {
             var rows = database.Scores

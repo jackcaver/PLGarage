@@ -10,6 +10,13 @@ namespace GameServer.Models.Response
         public List<HotlapTimeDto> topTimes { get; set; }
     }
 
+    public class HotlapPreviousDto
+    {
+        public HotlapTrackDto track { get; set; }
+        public DateTimeOffset endedAt { get; set; }
+        public List<HotlapTimeDto> topTimes { get; set; }
+    }
+
     public class HotlapLeaderboardDto
     {
         public HotlapTrackDto track { get; set; }

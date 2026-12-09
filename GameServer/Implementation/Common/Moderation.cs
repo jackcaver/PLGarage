@@ -1391,28 +1391,6 @@ namespace GameServer.Implementation.Common
 
             return "ok";
         }
-
-        public static string RemoveHotLapScore(Database database, int scoreId)
-        {
-            HotLapData hotlap = ContentUpdates.ReadHotlapData();
-            if (hotlap == null)
-                return "error_no_hotlap_file";
-
-            var score = database.Scores
-                .FirstOrDefault(s => s.Id == scoreId
-                    && s.IsMNR
-                    && s.SubGroupId == 700
-                    && s.SubKeyId == hotlap.TrackId
-                    && s.CreatedAt >= TimeUtils.DayStart);
-
-            if (score == null)
-                return null;
-
-            database.Scores.Remove(score);
-            database.SaveChanges();
-
-            return "ok";
-        }
         #endregion
 
         #region RankedPool
@@ -1535,7 +1513,8 @@ namespace GameServer.Implementation.Common
                     && (s.SubGroupId == 705 
                     || s.SubGroupId == 703
                     || s.SubGroupId == 702 
-                    || s.SubGroupId == 701));
+                    || s.SubGroupId == 701
+                    || s.SubGroupId == 700));
 
             if (score == null)
                 return null;

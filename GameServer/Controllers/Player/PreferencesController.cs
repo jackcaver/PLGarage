@@ -2,6 +2,7 @@
 using GameServer.Models;
 using GameServer.Models.Request;
 using GameServer.Models.Response;
+using GameServer.Utils;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 
@@ -22,7 +23,7 @@ namespace GameServer.Controllers.Player
                 response = [ new Preference
                 {
                     domain = preference.domain,
-                    ip_address = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1",
+                    ip_address = HttpUtils.GetClientIP(HttpContext).ToString(),
                     language_code = preference.language_code,
                     region_code = preference.region_code,
                     timezone = preference.timezone

@@ -1,4 +1,5 @@
 ﻿using GameServer.Models;
+using GameServer.Implementation.Common;
 using GameServer.Models.PlayerData;
 using GameServer.Models.Request;
 using GameServer.Models.Response;
@@ -352,6 +353,30 @@ namespace GameServer.Implementation.Player_Creation
             {
                 var Photo = database.PlayerCreations.FirstOrDefault(match => match.PlayerCreationId == item);
                 Photo.TrackId = 4912;
+            }
+
+            var hotlap = ContentUpdates.ReadHotlapData();
+            if (hotlap != null)
+            {
+                var wasQueued = hotlap.Queue?.RemoveAll(queuedId => queuedId == id) > 0;
+                if (wasQueued)
+                    ContentUpdates.WriteHotlapData(hotlap);
+
+                if (hotlap.TrackId == id)
+                    ContentUpdates.GetNewHotLap(database);
+            }
+
+            var rankedPool = ContentUpdates.ReadRankedPoolData();
+            if (rankedPool != null)
+            {
+                var wasInPool = rankedPool.GetList(false).RemoveAll(trackId => trackId == id) > 0;
+                wasInPool |= rankedPool.GetList(true).RemoveAll(trackId => trackId == id) > 0;
+
+                if (wasInPool)
+                {
+                    ContentUpdates.WriteRankedPoolData(rankedPool);
+                    ServerCommunication.NotifyRankedPoolReset();
+                }
             }
 
             database.PlayerCreationDownloads

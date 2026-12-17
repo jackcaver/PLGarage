@@ -1,4 +1,6 @@
 ﻿using GameServer.Models;
+using GameServer.Implementation.Common;
+using GameServer.Models.Config;
 using GameServer.Models.GameBrowser;
 using GameServer.Models.PlayerData;
 using GameServer.Models.PlayerData.PlayerCreations;
@@ -339,6 +341,14 @@ namespace GameServer.Implementation.Player
                 .Include(s => s.User)
                 .Where(match => match.IsMNR && match.SubGroupId == (int)game_type-10 && !match.User.IsBanned);
 
+            if (game_type == GameType.ONLINE_HOT_SEAT_RACE)
+            {
+                HotLapData hotlap = ContentUpdates.ReadHotlapData();
+                scoresQuery = scoresQuery.Where(match => match.CreatedAt >= TimeUtils.DayStart);
+                if (hotlap != null)
+                    scoresQuery = scoresQuery.Where(match => match.SubKeyId == hotlap.TrackId);
+            }
+            
             if (usernameFilter != null)
             {
                 var usernames = usernameFilter.Split(',');
@@ -449,7 +459,9 @@ namespace GameServer.Implementation.Player
             var finalUsersQuery = usersQuery.Select(user => game_type == GameType.OVERALL_RACE ? new LeaderboardPlayer
             {
                 created_at = user.CreatedAt.ToString("yyyy-MM-ddThh:mm:sszzz"),
-                experience_points = user.ExperiencePoints(platform),
+                experience_points = type == LeaderboardType.LAST_WEEK ? user.ExperiencePointsLastWeek(platform) :
+                                    type == LeaderboardType.WEEKLY ? user.ExperiencePointsThisWeek(platform) :
+                                    user.ExperiencePoints(platform),
                 id = user.UserId,
                 longest_drift = user.LongestDrift,
                 longest_hang_time = user.LongestHangTime,
@@ -727,7 +739,9 @@ namespace GameServer.Implementation.Player
                 .Select(user => game_type == GameType.OVERALL_RACE ? new LeaderboardPlayer
                 {
                     created_at = user.CreatedAt.ToString("yyyy-MM-ddThh:mm:sszzz"),
-                    experience_points = user.ExperiencePoints(platform),
+                    experience_points = type == LeaderboardType.LAST_WEEK ? user.ExperiencePointsLastWeek(platform) :
+                                        type == LeaderboardType.WEEKLY ? user.ExperiencePointsThisWeek(platform) :
+                                        user.ExperiencePoints(platform),
                     id = user.UserId,
                     longest_drift = user.LongestDrift,
                     longest_hang_time = user.LongestHangTime,
@@ -805,10 +819,22 @@ namespace GameServer.Implementation.Player
                 .ToLinqToDB()
                 .FirstOrDefault(match => match.player_id == player_id);
             
-            var score = database.Scores
+            var scoresQuery = database.Scores
                 .AsNoTracking()
                 .Include(s => s.User)
-                .Where(match => match.IsMNR && match.SubGroupId == (int)game_type-10 && !match.User.IsBanned)
+                .Where(match => match.IsMNR
+                    && match.SubGroupId == (int)game_type - 10
+                    && !match.User.IsBanned);
+
+            if (game_type == GameType.ONLINE_HOT_SEAT_RACE)
+            {
+                scoresQuery = scoresQuery.Where(match => match.CreatedAt >= TimeUtils.DayStart);
+                HotLapData hotlap = ContentUpdates.ReadHotlapData();
+                if (hotlap != null)
+                    scoresQuery = scoresQuery.Where(match => match.SubKeyId == hotlap.TrackId);
+            }
+
+            var score = scoresQuery
                 .Select(score => new LeaderboardPlayer
                 {
                     best_lap_time = score.BestLapTime,

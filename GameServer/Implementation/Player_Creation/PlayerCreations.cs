@@ -1,4 +1,5 @@
 ﻿using GameServer.Models;
+using GameServer.Implementation.Common;
 using GameServer.Models.PlayerData;
 using GameServer.Models.Request;
 using GameServer.Models.Response;
@@ -354,6 +355,30 @@ namespace GameServer.Implementation.Player_Creation
                 Photo.TrackId = 4912;
             }
 
+            var hotlap = ContentUpdates.ReadHotlapData();
+            if (hotlap != null)
+            {
+                var wasQueued = hotlap.Queue?.RemoveAll(queuedId => queuedId == id) > 0;
+                if (wasQueued)
+                    ContentUpdates.WriteHotlapData(hotlap);
+
+                if (hotlap.TrackId == id)
+                    ContentUpdates.GetNewHotLap(database);
+            }
+
+            var rankedPool = ContentUpdates.ReadRankedPoolData();
+            if (rankedPool != null)
+            {
+                var wasInPool = rankedPool.GetList(false).RemoveAll(trackId => trackId == id) > 0;
+                wasInPool |= rankedPool.GetList(true).RemoveAll(trackId => trackId == id) > 0;
+
+                if (wasInPool)
+                {
+                    ContentUpdates.WriteRankedPoolData(rankedPool);
+                    ServerCommunication.NotifyRankedPoolReset();
+                }
+            }
+
             database.PlayerCreationDownloads
                 .Where(x => x.PlayerCreationId == Creation.PlayerCreationId)
                 .ExecuteDelete();
@@ -406,6 +431,7 @@ namespace GameServer.Implementation.Player_Creation
         public static string GetPlayerCreation(Database database, IUGCStorage storage, SessionData session, int id, bool IsCounted, bool download = false)
         {
             var creation = database.PlayerCreations
+                .Where(creationData => creationData.PlayerCreationId == id)
                 .Select(creationData => new player_creation
                 {
                     id = creationData.PlayerCreationId,
@@ -444,7 +470,7 @@ namespace GameServer.Implementation.Player_Creation
                     races_started_this_week = creationData.RacesStartedThisWeek,
                     races_won = creationData.RacesWon,
                     race_type = creationData.RaceType.ToString(),
-                    rank = (int)Sql.Window.RowNumber(f => f.OrderBy(creationData.Points)),
+                    rank = 0,
                     rating_down = creationData.RatingDown,
                     rating_up = creationData.RatingUp,
                     scoreboard_mode = creationData.ScoreboardMode,
@@ -482,7 +508,7 @@ namespace GameServer.Implementation.Player_Creation
                     moderation_status_id = (int)creationData.ModerationStatus,
                 })
                 .ToLinqToDB()
-                .FirstOrDefault(match => match.id == id);
+                .FirstOrDefault();
             var user = session.User;
 
             if (creation == null)
@@ -506,7 +532,7 @@ namespace GameServer.Implementation.Player_Creation
             var lineage = database.PlayerCreations
                 .AsNoTracking()
                 .Where(c => c.PlayerCreationId == id)
-                .Select(c => new { c.OriginalPlayerId, c.ParentCreationId, c.ParentPlayerId })
+                .Select(c => new { c.OriginalPlayerId, c.ParentCreationId, c.ParentPlayerId, c.Type })
                 .First();
 
             int originalPlayerId = lineage.OriginalPlayerId != 0 ? lineage.OriginalPlayerId : creation.player_id;
@@ -525,6 +551,9 @@ namespace GameServer.Implementation.Player_Creation
             creation.parent_creation_name = lineage.ParentCreationId != 0
                 ? database.PlayerCreations.Where(c => c.PlayerCreationId == lineage.ParentCreationId).Select(c => c.Name).FirstOrDefault() ?? ""
                 : "";
+            // counting the rank instead of numbering each creation, trying to help speed up some slightly slower queries with stat lookup
+            creation.rank = database.PlayerCreations
+                .Count(c => c.Type == lineage.Type && c.Points > creation.points) + 1;
 
             if (user != null)
             {
@@ -1083,6 +1112,7 @@ namespace GameServer.Implementation.Player_Creation
         public static string GetTrackProfile(Database database, User requestedBy, int id)
         {
             var track = database.PlayerCreations
+                .Where(creationData => creationData.PlayerCreationId == id)
                 .Select(creationData => new Track
                 {
                     id = creationData.PlayerCreationId,
@@ -1121,7 +1151,7 @@ namespace GameServer.Implementation.Player_Creation
                     races_started_this_week = creationData.RacesStartedThisWeek,
                     races_won = creationData.RacesWon,
                     race_type = creationData.RaceType.ToString(),
-                    rank = (int)Sql.Window.RowNumber(f => f.OrderBy(creationData.Points)),
+                    rank = 0,
                     rating_down = creationData.RatingDown,
                     rating_up = creationData.RatingUp,
                     scoreboard_mode = creationData.ScoreboardMode,
@@ -1142,7 +1172,7 @@ namespace GameServer.Implementation.Player_Creation
                     queued_by_me = (requestedBy == null) ? "false" : creationData.IsBookmarkedByMe(requestedBy.UserId).ToString().ToLower(),
                     reviewed_by_me = (requestedBy == null) ? "false" : creationData.IsReviewedByMe(requestedBy.UserId).ToString().ToLower(),
                 })
-                .FirstOrDefault(match => match.id == id);
+                .FirstOrDefault();
             var photos = database.PlayerCreations
                 .Where(match => match.TrackId == id && match.Type == PlayerCreationType.PHOTO)
                 .OrderByDescending(match => match.CreatedAt)
@@ -1209,6 +1239,12 @@ namespace GameServer.Implementation.Player_Creation
                 };
                 return errorResp.Serialize();
             }
+
+            var own = database.PlayerCreations
+                .Where(c => c.PlayerCreationId == id)
+                .Select(c => new { c.Type, c.Points })
+                .First();
+            track.rank = database.PlayerCreations.Count(c => c.Type == own.Type && c.Points > own.Points) + 1;
 
             if (track.scoreboard_mode == 1)
                 scores = scores.OrderBy(score => score.finish_time);

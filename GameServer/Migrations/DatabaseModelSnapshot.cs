@@ -379,6 +379,12 @@ namespace GameServer.Migrations
                     b.Property<bool>("ManageModerators")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("ManageRankedPool")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("ManageServerConfig")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<bool>("ManageSystemEvents")
                         .HasColumnType("tinyint(1)");
 
@@ -389,6 +395,9 @@ namespace GameServer.Migrations
                         .HasColumnType("tinyint(1)");
 
                     b.Property<bool>("ManageWhitelist")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("ManageXPModifier")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<string>("Password")
@@ -517,6 +526,53 @@ namespace GameServer.Migrations
                     b.HasIndex("PlayerId");
 
                     b.ToTable("POIVisits");
+                });
+
+            modelBuilder.Entity("GameServer.Models.PlayerData.PlayerAchievement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("HasRead")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsMNR")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("Platform")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PlayerCreationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Relevant")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("TypeId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("Value")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerCreationId");
+
+                    b.HasIndex("PlayerId", "CreatedAt");
+
+                    b.ToTable("PlayerAchievements");
                 });
 
             modelBuilder.Entity("GameServer.Models.PlayerData.PlayerCommentData", b =>
@@ -2098,6 +2154,17 @@ namespace GameServer.Migrations
                 {
                     b.HasOne("GameServer.Models.PlayerData.User", "Player")
                         .WithMany("POIVisits")
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
+                });
+
+            modelBuilder.Entity("GameServer.Models.PlayerData.PlayerAchievement", b =>
+                {
+                    b.HasOne("GameServer.Models.PlayerData.User", "Player")
+                        .WithMany()
                         .HasForeignKey("PlayerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

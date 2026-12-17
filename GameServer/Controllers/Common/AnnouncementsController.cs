@@ -18,6 +18,7 @@ namespace GameServer.Controllers.Common
         public IActionResult List(Platform? platform)
         {
             var session = Session.GetSession(database, User);
+            string username = session.User?.Username ?? "";
 
             if (platform == null)
                 platform = session.Platform;
@@ -29,7 +30,7 @@ namespace GameServer.Controllers.Common
                     language_code = announcement.LanguageCode,
                     created_at = announcement.CreatedAt.ToString("yyyy-MM-ddThh:mm:sszzz"),
                     subject = announcement.Subject,
-                    text = announcement.Text.Replace("%username", session.Username)
+                    text = announcement.Text.Replace("%username", username)
                 }).ToList();
             
             var resp = new Response<List<Announcements>>

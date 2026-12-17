@@ -887,22 +887,31 @@ namespace GameServer.Controllers.Api
 
             return Content(Moderation.RemoveFromHotLapQueue(database, index, creation));
         }
+        #endregion
+
+        #region RankedPool
+        [HttpPost]
+        [Authorize(Policy = JWTUtils.ModeratorPolicy)]
+        [Route("/api/moderation/ranked_pool")]
+        public IActionResult AddToRankedPool(int creation, bool weekend)
+        {
+            var user = Moderation.GetUser(database, User);
+            if (user == null || !user.ManageRankedPool)
+                return StatusCode(403);
+
+            return Content(Moderation.AddToRankedPool(database, creation, weekend));
+        }
 
         [HttpDelete]
         [Authorize(Policy = JWTUtils.ModeratorPolicy)]
-        [Route("/api/moderation/hotlap/score/{scoreId}")]
-        public IActionResult RemoveHotLapScore(int scoreId)
+        [Route("/api/moderation/ranked_pool")]
+        public IActionResult RemoveFromRankedPool(int? index, int? creation, bool weekend)
         {
             var user = Moderation.GetUser(database, User);
-            if (user == null || !user.ManageHotlap)
+            if (user == null || !user.ManageRankedPool)
                 return StatusCode(403);
 
-            var result = Moderation.RemoveHotLapScore(database, scoreId);
-
-            if (result == null)
-                return NotFound();
-            else
-                return Content(result);
+            return Content(Moderation.RemoveFromRankedPool(index, creation, weekend));
         }
         #endregion
 

@@ -65,6 +65,8 @@ namespace GameServer
                 .UseProjectables().UseLinqToDB());
             
             services.AddHostedService<DailyTickService>();
+            services.AddHostedService<AlertService>();
+            services.AddHostedService<RankedPoolService>();
 
             IUGCStorage storage = UserGeneratedContentUtils.GetStorage(ServerConfig.Instance.Storage.Type);
             

@@ -1,5 +1,8 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Globalization;
+using System.Collections.Generic;
+using GameServer.Implementation.Common;
 using GameServer.Models.PlayerData;
 using GameServer.Models.PlayerData.PlayerCreations;
 using GameServer.Utils;
@@ -623,6 +626,52 @@ namespace GameServer.Controllers.Api
             });
         }
 
+        [HttpGet]
+        [Route("/api/ranked_pool")]
+        public IActionResult GetRankedPool(bool weekend = false, int page = 1, int perPage = 10)
+        {
+            if (page <= 0)
+                page = 1;
+            if (perPage <= 0)
+                perPage = 10;
+
+            var pool = ContentUpdates.ReadRankedPoolData();
+
+            if (pool == null)
+                return NotFound(new { error = "error_no_ranked_pool_file" });
+
+            var list = pool.GetList(weekend);
+            var pageIds = list
+                .Skip(PageCalculator.GetPageStart(page, perPage))
+                .Take(perPage)
+                .ToList();
+
+            var infos = database.PlayerCreations
+                .AsNoTracking()
+                .Where(x => pageIds.Contains(x.PlayerCreationId))
+                .Select(x => new
+                {
+                    id = x.PlayerCreationId,
+                    name = x.Name,
+                    creatorUserId = x.PlayerId,
+                    username = x.Author.Username,
+                    x.StarRating
+                })
+                .ToList()
+                .ToDictionary(info => info.id);
+
+            var entries = pageIds
+                .Select(id => infos[id])
+                .ToList();
+
+            return Json(new
+            {
+                total = list.Count,
+                page = entries,
+                weekendActive = pool.IsWeekendActive(DateTime.UtcNow)
+            });
+        }
+
         private IActionResult TopCreations(
             PlayerCreationType playerCreationType,
             Platform platform)
@@ -637,11 +686,46 @@ namespace GameServer.Controllers.Api
                     && x.ModerationStatus != ModerationStatus.BANNED
                     && x.ModerationStatus != ModerationStatus.ILLEGAL);
 
-            query = query.OrderByDescending(x => x.PointsYesterday)
-                .ThenByDescending(x => x.Downloads)
-                .ThenBy(x => x.PlayerCreationId); // small edit to keep in line with top tracks (where there is a fallback in case not all 3 mods/karts or 5 tracks have xp earned)
-
             var total = query.Count();
+            List<int> topTrackIds = null;
+            if (playerCreationType == PlayerCreationType.TRACK)
+            {
+                var today = TimeUtils.DayStart;
+                var yesterday = TimeUtils.YesterdayStart;
+                var hotLapTracks = new HashSet<int>();
+                var hotlap = ContentUpdates.ReadHotlapData();
+                if (hotlap != null)
+                {
+                    hotLapTracks.Add(hotlap.TrackId);
+                    foreach (var past in hotlap.History ?? [])
+                        if (past.EndedAt >= yesterday.AddMinutes(5))
+                            hotLapTracks.Add(past.TrackId);
+                }
+
+                var racesYesterday = database.PlayerCreationRacesStarted
+                    .Where(race => race.StartedAt >= yesterday && race.StartedAt < today)
+                    .GroupBy(race => race.PlayerCreationId)
+                    .Select(group => new { Id = group.Key, Races = group.Count() })
+                    .ToDictionary(entry => entry.Id, entry => entry.Races);
+                var racedIds = racesYesterday.Keys.Where(id => !hotLapTracks.Contains(id)).ToList();
+
+                topTrackIds = query
+                    .Where(match => racedIds.Contains(match.PlayerCreationId))
+                    .ToList()
+                    .OrderByDescending(match => racesYesterday[match.PlayerCreationId])
+                    .ThenByDescending(match => match.Downloads)
+                    .ThenBy(match => match.PlayerCreationId)
+                    .Take(5)
+                    .Select(match => match.PlayerCreationId)
+                    .ToList();
+                query = query.Where(x => topTrackIds.Contains(x.PlayerCreationId));
+            }
+            else
+            {
+                query = query.OrderByDescending(x => x.PointsYesterday)
+                    .ThenByDescending(x => x.Downloads)
+                    .ThenBy(x => x.PlayerCreationId);
+            }
 
             var creations = query
                 .Take(5)
@@ -684,6 +768,9 @@ namespace GameServer.Controllers.Api
                     ratingValue = x.RatingsData.Count != 0 ? (float?)x.RatingsData.Average(r => r.Rating) : 0
                 })
                 .ToList();
+
+            if (topTrackIds != null)
+                creations = creations.OrderBy(x => topTrackIds.IndexOf(x.id)).ToList();
 
             return Json(creations.Select(x => new
             {

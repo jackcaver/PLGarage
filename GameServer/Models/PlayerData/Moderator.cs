@@ -26,6 +26,9 @@ namespace GameServer.Models.PlayerData
         public bool RemoveProfileAvatars { get; set; }
         public bool ManageAnnouncements { get; set; }
         public bool ManageHotlap { get; set; }
+        public bool ManageRankedPool { get; set; }
+        public bool ManageXPModifier { get; set; } // will be redundant for jack's hot-swappable config plans
+        public bool ManageServerConfig { get; set; }
         public bool RemoveScores { get; set; }
         public bool ManageSystemEvents { get; set; }
         public bool ManageWhitelist { get; set; }
@@ -46,6 +49,9 @@ namespace GameServer.Models.PlayerData
                    && (!permissions.ViewPlayerComplaints || ViewPlayerComplaints)
                    && (!permissions.ViewPlayerCreationComplaints || ViewPlayerCreationComplaints)
                    && (!permissions.ManageHotlap || ManageHotlap)
+                   && (!permissions.ManageRankedPool || ManageRankedPool)
+                   && (!permissions.ManageXPModifier || ManageXPModifier)
+                   && (!permissions.ManageServerConfig || ManageServerConfig)
                    && (!permissions.RemoveScores || RemoveScores)
                    && (!permissions.ManageAnnouncements || ManageAnnouncements)
                    && (!permissions.ManageWhitelist || ManageWhitelist)
@@ -77,6 +83,9 @@ namespace GameServer.Models.PlayerData
                 ViewPlayerCreationComplaints = ViewPlayerCreationComplaints,
                 ManageAnnouncements = ManageAnnouncements,
                 ManageHotlap = ManageHotlap,
+                ManageRankedPool = ManageRankedPool,
+                ManageXPModifier = ManageXPModifier,
+                ManageServerConfig = ManageServerConfig,
                 RemoveScores = RemoveScores,
                 ManageSystemEvents = ManageSystemEvents,
                 ManageWhitelist = ManageWhitelist,

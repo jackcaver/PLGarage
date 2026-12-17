@@ -62,6 +62,11 @@ namespace GameServer.Implementation.Common
             DispatchEvent(GatewayEvents.HotSeatPlaylistReset, null).Wait();
         }
 
+        public static void NotifyRankedPoolReset()
+        {
+            DispatchEvent(GatewayEvents.RankedPoolReset, null).Wait();
+        }
+
         public static async Task HandleConnection(WebSocket webSocket, Guid ServerID)
         {
             byte[] scratch = new byte[DefaultMessageCapacity];

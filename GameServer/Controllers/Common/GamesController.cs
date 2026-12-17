@@ -419,7 +419,7 @@ namespace GameServer.Controllers.Common
         public IActionResult CreateGame(Game game)
         {
             var user = Session.GetUser(database, User);
-            var HostIP = HttpContext.Connection.RemoteIpAddress?.ToString();
+            var HostIP = HttpUtils.GetClientIP(HttpContext).ToString();
             return Content(Games.CreateGame(database, user, game, HostIP), "application/xml;charset=utf-8");
         }
 

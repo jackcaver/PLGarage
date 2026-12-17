@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Globalization;
 using System.Collections.Generic;
 using GameServer.Implementation.Common;
@@ -622,6 +623,52 @@ namespace GameServer.Controllers.Api
             {
                 total,
                 creations
+            });
+        }
+
+        [HttpGet]
+        [Route("/api/ranked_pool")]
+        public IActionResult GetRankedPool(bool weekend = false, int page = 1, int perPage = 10)
+        {
+            if (page <= 0)
+                page = 1;
+            if (perPage <= 0)
+                perPage = 10;
+
+            var pool = ContentUpdates.ReadRankedPoolData();
+
+            if (pool == null)
+                return NotFound(new { error = "error_no_ranked_pool_file" });
+
+            var list = pool.GetList(weekend);
+            var pageIds = list
+                .Skip(PageCalculator.GetPageStart(page, perPage))
+                .Take(perPage)
+                .ToList();
+
+            var infos = database.PlayerCreations
+                .AsNoTracking()
+                .Where(x => pageIds.Contains(x.PlayerCreationId))
+                .Select(x => new
+                {
+                    id = x.PlayerCreationId,
+                    name = x.Name,
+                    creatorUserId = x.PlayerId,
+                    username = x.Author.Username,
+                    x.StarRating
+                })
+                .ToList()
+                .ToDictionary(info => info.id);
+
+            var entries = pageIds
+                .Select(id => infos[id])
+                .ToList();
+
+            return Json(new
+            {
+                total = list.Count,
+                page = entries,
+                weekendActive = pool.IsWeekendActive(DateTime.UtcNow)
             });
         }
 

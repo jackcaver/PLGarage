@@ -413,7 +413,31 @@ namespace GameServer.Implementation.Common
             
             return bannedIPs;
         }
-        
+
+        public static void WriteProxyIPs(List<IPAddress> proxyIPs)
+        {
+            List<string> ipStrings = proxyIPs.Select(ip => ip.ToString()).ToList();
+            File.WriteAllText("./proxyIPs.json", JsonConvert.SerializeObject(ipStrings));
+        }
+
+        public static List<IPAddress> LoadProxyIPs()
+        {
+            List<IPAddress> proxyIPs;
+            if (!File.Exists("./proxyIPs.json"))
+            {
+                proxyIPs = [];
+                WriteProxyIPs([]);
+                return proxyIPs;
+            }
+            var ipStrings = JsonConvert.DeserializeObject<List<string>>(File.ReadAllText("./proxyIPs.json"));
+            proxyIPs = ipStrings.Select(ip => IPAddress.TryParse(ip, out var parsedIp) ? parsedIp : null).ToList();
+
+            foreach (var ip in proxyIPs.Where(match => match is { AddressFamily: AddressFamily.InterNetwork }).ToList())  //🩼
+                proxyIPs.Add(IPAddress.Parse($"::ffff:{ip}"));
+
+            return proxyIPs;
+        }
+
         public static void WriteBannedConsoleIds(List<string> whitelist)
         {
             File.WriteAllText("./bannedConsoleIds.json", JsonConvert.SerializeObject(whitelist));

@@ -79,7 +79,7 @@ namespace GameServer
                 services.AddRateLimiter(options => {  // TODO: Tweak
                     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
                     {
-                        var partitionKey = ctx.Connection.RemoteIpAddress?.ToString();
+                        var partitionKey = HttpUtils.GetClientIP(ctx).ToString();
 
                         return RateLimitPartition.GetConcurrencyLimiter(partitionKey: partitionKey, _ => new ConcurrencyLimiterOptions
                         {
@@ -113,7 +113,7 @@ namespace GameServer
                     {
                         diagnosticContext.Set("RequestHost", httpContext.Request.Host.Value);
                         diagnosticContext.Set("RequestScheme", httpContext.Request.Scheme);
-                        diagnosticContext.Set("RemoteIpAddress", httpContext.Connection.RemoteIpAddress);
+                        diagnosticContext.Set("RemoteIpAddress", HttpUtils.GetClientIP(httpContext));
                         diagnosticContext.Set("RequestQuery", httpContext.Request.QueryString);
                     };
                 });

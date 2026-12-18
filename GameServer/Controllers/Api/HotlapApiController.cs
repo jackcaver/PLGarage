@@ -46,7 +46,7 @@ namespace GameServer.Controllers.Api
                     creatorUsername = track.Author?.Username
                 },
                 resetInSeconds = (int)TimeUtils.UntilNextDay.TotalSeconds,
-                topTimes = max == 0 ? new List<HotlapTimeDto>() : GetTopTimes(track.PlayerCreationId, max)
+                topTimes = max == 0 ? new List<HotlapTimeDto>() : GetTopTimes(track.PlayerCreationId, TimeUtils.DayStart, max)
             };
 
             return Ok(dto);
@@ -89,13 +89,15 @@ namespace GameServer.Controllers.Api
                     creatorUsername = track.Author?.Username
                 },
                 endedAt = new DateTimeOffset(previousHotlap.EndedAt),
-                topTimes = max == 0 ? new List<HotlapTimeDto>() : GetTopTimes(track.PlayerCreationId, max)
+                topTimes = max == 0
+                    ? new List<HotlapTimeDto>()
+                    : GetTopTimes(track.PlayerCreationId, TimeUtils.YesterdayStart, max)
             };
 
             return Ok(dto);
         }
 
-        private List<HotlapTimeDto> GetTopTimes(int trackId, int limit)
+        private List<HotlapTimeDto> GetTopTimes(int trackId, DateTime day, int limit)
         {
             var rows = database.Scores
                 .AsNoTracking()
@@ -103,7 +105,8 @@ namespace GameServer.Controllers.Api
                 .Where(s => s.IsMNR
                     && s.SubGroupId == HotlapSubGroupId
                     && s.SubKeyId == trackId
-                    && s.CreatedAt >= TimeUtils.DayStart)
+                    && s.UpdatedAt >= day
+                    && s.UpdatedAt < day.AddDays(1))
                 .OrderBy(s => s.BestLapTime)
                 .ThenBy(s => s.UpdatedAt)
                 .ThenBy(s => s.Id)

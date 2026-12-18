@@ -376,6 +376,7 @@ mod_explorer.json
 bannedConsoleIds.json
 bannedIPs.json
 ranked_pool.json
+proxyIPs.json
 # User Generated Content
 /GameServer/UGC/
 /GameServer/placeholder.png
